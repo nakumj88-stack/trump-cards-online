@@ -2,10 +2,13 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const {WebSocketServer}=require('ws');
 const SU=['♠','♥','♦','♣'],RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const rooms={};
-const server=http.createServer((q,r)=>{fs.readFile(path.join(__dirname,'PUBLIC','index.html'),(e,d)=>{if(e){r.writeHead(404);return r.end('Put the game at public/index.html');}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(d);});});
+const server=http.createServer((q,r)=>{fs.readFile((['PUBLIC','public'].map(d=>path.join(__dirname,d,'index.html')).find(f=>fs.existsSync(f))||''),(e,d)=>{if(e){r.writeHead(404);return r.end('Put the game at public/index.html');}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(d);});});
 const wss=new WebSocketServer({server});
 const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));};
 const names=R=>R.seats.map(s=>s&&s.name);
+const EMO=['😀','😂','😎','👏','🔥','❤️','🙏','👍','🤡','🙃','🤪','🥱','💩','🐢','😈','👎','🍌','🫵'];
+const bc=(R,o)=>R.seats.forEach(s=>s&&send(s.ws,o));
+const rate=ws=>{const n=Date.now();if(n-(ws.last||0)<400)return false;ws.last=n;return true;};
 const roomInfo=R=>R.seats.forEach((s,i)=>s&&send(s.ws,{t:'room',code:R.code,seat:i,players:names(R)}));
 function deal(R){
  const d=SU.flatMap(s=>RK.map((r,v)=>({s,r,v})));
@@ -57,6 +60,8 @@ wss.on('connection',ws=>{
    const i=R.seats.findIndex(s=>!s);if(i<0||R.g)return send(ws,{t:'error',msg:'Room full or game already started'});
    R.seats[i]={name,ws};ws.R=R;ws.seat=i;return roomInfo(R);}
   const R=ws.R;if(!R)return;
+  if(m.t==='emoji'&&EMO.includes(m.e)&&Number.isInteger(m.to)&&m.to>=0&&m.to<4&&rate(ws))bc(R,{t:'emoji',from:ws.seat,to:m.to,e:m.e});
+  if(m.t==='chat'&&typeof m.text==='string'&&m.text.trim()&&rate(ws))bc(R,{t:'chat',from:ws.seat,name:R.seats[ws.seat].name,text:m.text.trim().slice(0,120)});
   if(m.t==='start'&&ws.seat===0&&!R.g){R.seats.forEach((s,i)=>{if(!s)R.seats[i]={name:'Bot '+(i+1),bot:true};});deal(R);broadcast(R);botTurn(R);}
   if(m.t==='again'&&R.g&&R.g.phase==='over'){deal(R);broadcast(R);botTurn(R);}
   if(m.t==='play'&&R.g)play(R,ws.seat,m.card||{},m.trump);
