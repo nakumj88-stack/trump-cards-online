@@ -2,7 +2,7 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const {WebSocketServer}=require('ws');
 const SU=['♠','♥','♦','♣'],RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const rooms={};
-const server=http.createServer((q,r)=>{fs.readFile(path.join(__dirname,'public','index.html'),(e,d)=>{if(e){r.writeHead(404);return r.end('Put the game at public/index.html');}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(d);});});
+const server=http.createServer((q,r)=>{fs.readFile(path.join(__dirname,'PUBLIC','index.html'),(e,d)=>{if(e){r.writeHead(404);return r.end('Put the game at public/index.html');}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(d);});});
 const wss=new WebSocketServer({server});
 const send=(ws,o)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));};
 const names=R=>R.seats.map(s=>s&&s.name);
