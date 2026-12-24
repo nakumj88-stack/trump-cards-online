@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
+<title>Trump Cards — 4 Player Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash"><div class="logo">♠</div><b>TRUMP CARDS</b><span>Play. Partner. Win.</span></div>
+<main class="wrap">
+<header class="brand"><div class="logo">♠</div><div><h1>Trump Cards</h1><p>4 players · 2 teams · 52-card game</p></div></header>
+
+<section id="home" class="panel hero">
+ <div class="hero-banner"><div class="fan" id="heroFan"></div></div>
+ <div class="home-body">
+ <div id="acct" class="acct"></div>
+ <h2>Ready to play?</h2>
+ <p class="muted">Choose partners, deal 13 cards each and win tricks together.</p>
+ <div class="actions"><button onclick="show('setup')">Play Offline</button><button class="secondary" onclick="playOnline()">Play Online</button><button class="secondary" onclick="toggleRules(true)">Rules</button></div>
+ <p class="muted" style="margin-top:22px">Choose your avatar</p><div class="av-pick" id="avPick"></div>
+ <button class="secondary" onclick="$('avFile').click()">📷 Upload your photo</button><input type="file" id="avFile" accept="image/*" hidden onchange="pickPhoto(this)">
+ </div>
+</section>
+
+<section id="setup" class="panel hidden">
+ <h2>Game setup</h2>
+ <div class="field">Your name<input id="playerName" maxlength="16" value="You"></div>
+ <div class="field">Dealer position<select id="dealer"><option value="0">You</option><option value="1">Player 2</option><option value="2">Player 3</option><option value="3">Player 4</option></select></div>
+ <div class="field">Bot difficulty<select id="difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard" selected>Hard</option></select></div>
+ <p class="muted">One human player and three computer players.</p>
+ <div class="actions"><button onclick="makeLobby()">Continue to lobby</button><button class="secondary" onclick="show('home')">Back</button></div>
+</section>
+
+<section id="lobby" class="panel hidden">
+ <h2>Player lobby</h2><div class="seats" id="seats"></div>
+ <h3>Choose your partner</h3><div class="team-pick" id="partnerButtons"></div>
+ <div class="status" id="teamPreview"></div>
+ <div class="actions"><button onclick="startGame()">Deal 52 cards</button></div>
+</section>
+
+<section id="auth" class="panel hidden"><h2 id="authTitle">Login</h2>
+ <div class="actions"><button class="secondary" onclick="authMode('login')">Login</button><button class="secondary" onclick="authMode('signup')">New account</button></div>
+ <div class="field" id="fName">Name (can be anything)<input id="auName" maxlength="16"></div>
+ <div class="field" id="fId">Player ID<input id="auId" inputmode="numeric" placeholder="123456"></div>
+ <div class="field">Password (at least 4 characters)<input id="auPw" type="password"></div>
+ <div class="actions"><button data-enter onclick="doAuth()">Continue</button><button class="secondary" onclick="show('home')">Back</button></div>
+ <p class="muted" id="auMsg"></p></section>
+<section id="online" class="panel hidden"><h2>Play online</h2>
+ <p class="muted" id="onWho"></p>
+ <div id="onChoice" class="actions"><button onclick="goOnline('quick')">⚡ Quick match</button><button onclick="goOnline('create')">Create room</button><button onclick="showJoin(true)">Join room</button><button class="secondary" onclick="show('home')">Back</button></div>
+ <div id="onJoin" class="hidden"><div class="field">Room code<input id="roomCode" maxlength="4" inputmode="numeric" placeholder="1234"></div><div class="actions"><button data-enter onclick="goOnline('join')">Join</button><button class="secondary" onclick="showJoin(false)">Back</button></div></div>
+ <p class="muted" id="onMsg"></p></section>
+<section id="room" class="panel hidden"><h2>Room <span id="roomTitle"></span></h2>
+ <p class="muted">Share the code with friends. Empty seats get bots. Partners sit opposite: seats 1 &amp; 3 vs 2 &amp; 4.</p>
+ <div class="seats" id="roomSeats"></div>
+ <div class="actions"><button id="startOnline" onclick="send({t:'start'})">Start game</button><button class="secondary" onclick="leaveOnline()">Leave</button></div></section>
+<section id="game" class="hidden">
+ <div class="gamehead"><h2>Game table <small id="roundLabel">Trick 1 / 13</small></h2>
+  <button class="secondary" style="padding:2px 14px;font-size:22px" aria-label="More options" onclick="toggleMenu()">⋮</button>
+  <div id="moreMenu" class="menu hidden"><label>Table color</label><div class="themes"><button class="secondary" onclick="setTheme(0)">🟢</button><button class="secondary" onclick="setTheme(1)">🔴</button><button class="secondary" onclick="setTheme(2)">🔵</button></div><button class="secondary" onclick="toggleRules(true);toggleMenu()">📖 Rules</button><button class="secondary" id="soundBtn" onclick="toggleSound()">🔊 Sound on</button><label>Bot speed: <b id="speedLabel">Normal</b></label><input type="range" id="speed" min="0.3" max="1.8" step="0.1" value="1" oninput="setSpeed(this.value)"></div>
+ </div>
+ <div class="scores">
+  <div class="score"><small id="teamALabel">Team A</small><strong id="scoreA">0</strong>tricks</div>
+  <div class="score"><small id="teamBLabel">Team B</small><strong id="scoreB">0</strong>tricks</div>
+ </div>
+ <div class="status" id="gameStatus"></div>
+ <div class="muted" id="lastTrick" style="font-size:12px;margin:-4px 0 10px"></div>
+ <div class="tabletop" id="tabletop"><div class="trump-badge" id="trumpBadge">Trump: not set</div><div class="trick-area" id="trickArea"><div class="tc tc0" id="tc0"></div><div class="tc tc1" id="tc1"></div><div class="tc tc2" id="tc2"></div><div class="tc tc3" id="tc3"></div></div><div class="table-grid">
+  <div class="pseat north" id="seat2"></div>
+  <div class="pseat west" id="seat1"></div>
+  <div class="center" id="tableCenter">
+   <div class="dealer-stage" id="dealerStage">
+    <div class="dealer-deck" id="dealerDeck">🂠 🂠</div>
+    <img class="dealer-person" src="dealer.jpg" alt="Realistic card dealer">
+    <div class="dealer-caption">CARD DEALER</div>
+    <div class="dealer-status" id="dealerStatus">Ready to deal</div>
+   </div>
+   <small id="centerInfo" class="hidden">Waiting for first card</small>
+  </div>
+  <div class="pseat east" id="seat3"></div>
+  <div class="pseat south" id="seat0"></div>
+ </div></div>
+ <h3>Your cards <small id="handCount"></small></h3>
+ <div class="hand" id="hand"></div>
+ <p class="muted hidden" id="emoHint" style="text-align:center;font-size:12px">👆 Tap any player's box to see their profile or send an emoji (tease the other team!)</p>
+ <div class="actions"><button class="secondary" onclick="newGame()">New game</button><button class="secondary hidden" id="chatBtn" onclick="toggleChat()">💬 Chat<span id="chatDot"></span></button></div>
+ <div class="chat hidden" id="chatBox"><div class="chat-msgs" id="chatMsgs"></div><div class="chat-row"><input id="chatInput" maxlength="120" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Send</button></div></div>
+</section>
+</main>
+
+<div id="trumpModal" class="modal hidden">
+ <div class="panel">
+  <h2>Choose your trump suit</h2>
+  <p class="muted">You have no card of the lead suit. Choose any suit that you currently hold. This trump stays for the whole game.</p>
+  <div class="suit-options" id="suitOptions"></div>
+  <div class="trump-note">Only suits present in your 13 cards are shown. The number shows how many you hold.</div>
+ </div>
+</div>
+<div id="idModal" class="modal hidden"><div class="panel idbox"><div class="tro">🎉</div><h2>Welcome, <span id="idName"></span>!</h2><p class="muted">Your Player ID</p><div class="bigid" id="bigId"></div><p class="muted">Save this ID. You need it with your password to log in.</p><div class="actions"><button onclick="copyId()">Copy ID</button><button class="secondary" onclick="$('idModal').classList.add('hidden')">Continue</button></div></div></div>
+<div id="emojiModal" class="modal hidden" onclick="if(event.target===this)closeEmoji()"><div class="panel"><div id="profBody"></div><h3 id="emojiTitle">Send an emoji</h3><div class="emoji-grid" id="emojiGrid"></div><div class="actions"><button class="secondary" onclick="closeEmoji()">Close</button></div></div></div>
+<div id="rulesModal" class="modal hidden">
+ <div class="panel rules"><h2>How to play</h2><ul>
+  <li>4 players, 2 teams (you + partner vs the other two). Each gets 13 cards.</li>
+  <li>You must follow the lead suit if you have it.</li>
+  <li>If you cannot follow and trump is not set, you choose the trump suit from the suits in your hand. It stays for the whole game.</li>
+  <li>Trump beats other suits; otherwise the highest card of the lead suit wins the trick.</li>
+  <li>The trick winner leads next. The team with more of the 13 tricks wins.</li></ul>
+  <div class="actions"><button onclick="toggleRules(false)">Got it</button></div></div>
+</div>
+<div id="resultModal" class="modal hidden">
+ <div class="panel" style="text-align:center"><div style="font-size:48px">🏆</div><h2 id="resultTitle"></h2><p id="resultText" class="muted"></p><button onclick="nextRound()">Next round</button> <button class="secondary" onclick="newGame()">Change teams</button></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
